@@ -1,0 +1,39 @@
+name: Release Stock ROM
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - name: Download stock firmware from Samsung and split
+        run: |
+          set -euxo pipefail
+          curl -fsSL -o samloader.zip https://github.com/topjohnwu/samloader-rs/releases/download/3.0.0/samloader-v3.0.0-linux-x86_64.zip
+          unzip -o samloader.zip
+          chmod +x samloader
+          ./samloader --version
+          ./samloader download --model SM-A035F --region INS --version A035FXXS9CYG1/A035FODM9CYG1/A035FXXS9CYG1/A035FXXS9CYG1 --no-extract --out-file SM-A035F-INS-stock.zip --threads 16 --force
+          ls -l SM-A035F-INS-stock.zip
+          test "$(stat -c%s SM-A035F-INS-stock.zip)" = "4856025076"
+          echo "3bd70719f324f9338e9919cc539a89e5a84b49211541d1f43a8395009c069adf  SM-A035F-INS-stock.zip" | sha256sum -c -
+          split -b 1650M --numeric-suffixes=1 -a 1 SM-A035F-INS-stock.zip SM-A035F-INS-stock.zip.part
+          ls -l SM-A035F-INS-stock.zip.part*
+          sha256sum SM-A035F-INS-stock.zip.part* > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+          rm SM-A035F-INS-stock.zip samloader samloader.zip
+      - name: Create or update stock-ins release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euxo pipefail
+          ls -l
+          if gh release view stock-ins --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload stock-ins SM-A035F-INS-stock.zip.part1 SM-A035F-INS-stock.zip.part2 SM-A035F-INS-stock.zip.part3 SHA256SUMS.txt --clobber --repo "$GITHUB_REPOSITORY"
+            gh release edit stock-ins --draft=false --repo "$GITHUB_REPOSITORY"
+          else
+            gh release create stock-ins SM-A035F-INS-stock.zip.part1 SM-A035F-INS-stock.zip.part2 SM-A035F-INS-stock.zip.part3 SHA256SUMS.txt --title "SM-A035F INS Stock ROM A035FXXS9CYG1" --notes "Samsung Galaxy A03 SM-A035F INS stock firmware A035FXXS9CYG1, 4856025076 bytes, SHA-256 3bd70719f324f9338e9919cc539a89e5a84b49211541d1f43a8395009c069adf. Download part1 part2 part3 in one folder, then Windows CMD: copy /b SM-A035F-INS-stock.zip.part1+SM-A035F-INS-stock.zip.part2+SM-A035F-INS-stock.zip.part3 SM-A035F-INS-stock.zip" --repo "$GITHUB_REPOSITORY"
+          fi
+          gh release view stock-ins --repo "$GITHUB_REPOSITORY"
