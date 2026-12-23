@@ -1,0 +1,40 @@
+name: Release ROM
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download parts and join
+        run: |
+          set -e
+          mkdir parts && cd parts
+          for u in \
+          "https://muse.ai/files/1448263305027433/1214971881471783/qskz0l72m9mpreerfgn75vnz/ANMOL-InfinityX-2.9-debloat.img.xz.part000" \
+          "https://muse.ai/files/1448263305027433/2256770091938187/z6dqdu9f05xfvs8hfx6vfy3j/ANMOL-InfinityX-2.9-debloat.img.xz.part001" \
+          "https://muse.ai/files/1448263305027433/1146574094872117/0p06ckx5ix55xpllt5365gil/ANMOL-InfinityX-2.9-debloat.img.xz.part002" \
+          "https://muse.ai/files/1448263305027433/1942336950264775/wq62gk4v9zq7xnq43x1qggnd/ANMOL-InfinityX-2.9-debloat.img.xz.part003" \
+          "https://muse.ai/files/1448263305027433/1729468468732863/m0g19pcmpn7b4ecnhui8kimq/ANMOL-InfinityX-2.9-debloat.img.xz.part004" \
+          "https://muse.ai/files/1448263305027433/1080206735102665/7o9l9g182bglqmgq3f5g5x19/ANMOL-InfinityX-2.9-debloat.img.xz.part005" \
+          "https://muse.ai/files/1448263305027433/1704257504702608/pzs8wx6z1l81pj4wysz1qluu/ANMOL-InfinityX-2.9-debloat.img.xz.part006" \
+          "https://muse.ai/files/1448263305027433/1196373599811948/bp30t9b6w1vk0ls6pypzi60x/ANMOL-InfinityX-2.9-debloat.img.xz.part007" \
+          "https://muse.ai/files/1448263305027433/1871661534155534/xpk706yo39d6g1bli8pkz3fo/ANMOL-InfinityX-2.9-debloat.img.xz.part008" \
+          "https://muse.ai/files/1448263305027433/1708376764115463/5fo6djgfsvnsjj2jeuzmefeb/ANMOL-InfinityX-2.9-debloat.img.xz.part009" \
+          "https://muse.ai/files/1448263305027433/1601073475076254/9dwwt7fxo9t2rt9nc5q3xg4k/ANMOL-InfinityX-2.9-debloat.img.xz.part010" \
+          "https://muse.ai/files/1448263305027433/2660977544366306/9jtyk0rjf0q6cjud7zgh8xwq/ANMOL-InfinityX-2.9-debloat.img.xz.part011" \
+          "https://muse.ai/files/1448263305027433/3017082661982143/fzx1bgtky91eduxz7efsoham/ANMOL-InfinityX-2.9-debloat.img.xz.part012" \
+          "https://muse.ai/files/1448263305027433/1208474851855553/0zwcnl1pz7p1de9j7n3sir3j/ANMOL-InfinityX-2.9-debloat.img.xz.part013" ; do
+            curl -fL --retry 3 -O "$u"
+          done
+          cat ANMOL-InfinityX-2.9-debloat.img.xz.part0* > ../ANMOL-InfinityX-2.9-debloat.img.xz
+          cd ..
+          ls -l ANMOL-InfinityX-2.9-debloat.img.xz
+          echo "c5666614948fe01357c7cd207551ea6413a61ea159cf5a6765cf47bf55e2c96b  ANMOL-InfinityX-2.9-debloat.img.xz" | sha256sum -c -
+      - name: Upload to release and publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release upload v2.9-debloat ANMOL-InfinityX-2.9-debloat.img.xz --clobber --repo "$GITHUB_REPOSITORY"
+          gh release edit v2.9-debloat --draft=false --repo "$GITHUB_REPOSITORY"
